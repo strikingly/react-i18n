@@ -6,6 +6,7 @@
     not_json: /[^j]/,
     text: /^[^\x25]+/,
     modulo: /^\x25{2}/,
+    escapedRangeSeparator: /^--%\{[^}]+\}/,
     placeholder: /^\x25(?:([1-9]\d*)\$|\{([^\}]+)\})?(\+)?(0|'[^$])?(-)?(\d+)?(?:\.(\d+))?/,
     key: /^([a-z_][a-z_\d]*)/i,
     key_access: /^\.([a-z_][a-z_\d]*)/i,
@@ -135,8 +136,11 @@
         if (match[2]) {
           if (preserveLiteralPunctuation && !match[6] && !match[7]) {
             var namedToken = "%{" + match[2] + "}"
-            var punctuation = _fmt.charAt(namedToken.length)
-            if (punctuation === "-" || punctuation === "'") {
+            var suffix = _fmt.substring(namedToken.length)
+            var punctuation = suffix.charAt(0)
+            // A doubled hyphen between named values already represents one range separator.
+            if (punctuation === "'" ||
+                (punctuation === "-" && !re.escapedRangeSeparator.test(suffix))) {
               // Without a width or precision, parse the suffix as literal text.
               match = re.placeholder.exec(namedToken)
             }

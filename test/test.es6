@@ -116,6 +116,20 @@ describe('i18n', () => {
     assert.strictEqual(selected.t("%{name}-5 %{name}'*6 %{name}-.2 %%", {name: 'Alex'}), 'Alex  **Alex Al %')
   })
 
+  it('preserves escaped range separators with punctuation enabled', () => {
+    const format = createI18n({noPo: true}, {preserveLiteralPunctuation: () => true})
+    const values = {start: '100', end: '200'}
+    assert.strictEqual(format.t('%{start}--%{end}', values), '100-200')
+    assert.strictEqual(format.t('%{start}-%{end}', values), '100-200')
+    assert.strictEqual(format.t('%{start}--credits', values), '100--credits')
+    assert.strictEqual(
+      ReactDOMServer.renderToStaticMarkup(
+        <span>{format.t('%{start}--%{end}', {start: <b>100</b>, end: '200'})}</span>
+      ),
+      '<span><b>100</b>-<span>200</span></span>'
+    )
+  })
+
   it('should return debugging wrapper', () => {
     debug()
     assert(ReactDOMServer.renderToStaticMarkup(i18n.tct('lorem [li] ipsum', {
