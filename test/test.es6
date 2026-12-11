@@ -80,7 +80,7 @@ describe('i18n', () => {
     assert(i18n.t('Beijin %{name}') === 'Beijin %{name}')
   })
 
-  it('preserves literal named punctuation only for selected message keys', () => {
+  it('preserves literal named punctuation with default initialization', () => {
     const portfolio = 'Portfolio limit'
     const takeover = "%{name}'s account"
     const catalog = {
@@ -92,32 +92,27 @@ describe('i18n', () => {
         }
       }
     }
-    const selected = createI18n(catalog, {
-      preserveLiteralPunctuation: key => key === portfolio || key === takeover
-    })
-    const legacy = createI18n(catalog)
+    const i18n = createI18n(catalog)
 
-    assert.strictEqual(legacy.t(portfolio, {name: 'VIP'}), 'VIPgebruiker')
-    assert.strictEqual(selected.t(portfolio, {name: 'VIP'}), 'VIP-gebruiker')
-    assert.strictEqual(legacy.t(portfolio, {name: 'VIP'}), 'VIPgebruiker')
-    assert.strictEqual(selected.t('%{name}-other', {name: 'VIP'}), 'VIPother')
-    assert.strictEqual(selected.t(takeover, {name: 'Alex'}), "Alex's account")
+    assert.strictEqual(i18n.t(portfolio, {name: 'VIP'}), 'VIP-gebruiker')
+    assert.strictEqual(i18n.t('%{name}-other', {name: 'VIP'}), 'VIP-other')
+    assert.strictEqual(i18n.t(takeover, {name: 'Alex'}), "Alex's account")
     assert.strictEqual(
-      ReactDOMServer.renderToStaticMarkup(<div>{selected.t(takeover, {name: <b>Alex</b>})}</div>),
+      ReactDOMServer.renderToStaticMarkup(<div>{i18n.t(takeover, {name: <b>Alex</b>})}</div>),
       "<div><b>Alex</b>&#x27;s account</div>"
     )
 
-    selected.init(catalog)
-    assert.strictEqual(selected.t(portfolio, {name: 'VIP'}), 'VIPgebruiker')
+    i18n.init(catalog)
+    assert.strictEqual(i18n.t(portfolio, {name: 'VIP'}), 'VIP-gebruiker')
   })
 
-  it('formats explicit width, precision and percent escapes with punctuation enabled', () => {
-    const selected = createI18n({noPo: true}, {preserveLiteralPunctuation: () => true})
-    assert.strictEqual(selected.t("%{name}-5 %{name}'*6 %{name}-.2 %%", {name: 'Alex'}), 'Alex  **Alex Al %')
+  it('formats explicit width, precision and percent escapes', () => {
+    const i18n = createI18n({noPo: true})
+    assert.strictEqual(i18n.t("%{name}-5 %{name}'*6 %{name}-.2 %%", {name: 'Alex'}), 'Alex  **Alex Al %')
   })
 
-  it('preserves escaped range separators with punctuation enabled', () => {
-    const format = createI18n({noPo: true}, {preserveLiteralPunctuation: () => true})
+  it('preserves escaped range separators', () => {
+    const format = createI18n({noPo: true})
     const values = {start: '100', end: '200'}
     assert.strictEqual(format.t('%{start}--%{end}', values), '100-200')
     assert.strictEqual(format.t('%{start}-%{end}', values), '100-200')

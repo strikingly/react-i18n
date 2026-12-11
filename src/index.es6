@@ -2,14 +2,14 @@
 
 import {setDebug, I18n} from './i18n'
 
-const createI18n = (options, formatting) => new I18n(options, formatting)
+const createI18n = m => new I18n(m)
 
 const debug = setDebug
 
 let _i18n = new I18n()
 
-const init = function(options, formatting) {
-    return _i18n.init(options, formatting)
+const init = function(options) {
+    return _i18n.init(options)
 }
 
 const t = function(string, value) {
