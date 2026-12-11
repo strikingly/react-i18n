@@ -26,6 +26,20 @@ const i18n = createI18n({ /* jed options */ }))
 
 #### t
 
+For named placeholders in `t`, a formatting option can preserve a following
+hyphen or apostrophe as text. The predicate receives the original message key,
+including when the requested translation falls back to that key. Pass the option
+to `createI18n` or `init` when selecting a catalog.
+
+```js
+const i18n = createI18n({ noPo: true }, {
+  preserveLiteralPunctuation: () => true
+})
+i18n.t("%{name}'s account", { name: "Alex" }) // Alex's account
+```
+
+A suffix with an explicit width or precision is parsed as a format instruction.
+
 Component as placeholder
 
 ```jsx

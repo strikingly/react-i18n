@@ -29,12 +29,12 @@ function createJed(jedOptions) {
   return new Jed(jedOptions);
 }
 
-function formatForReact(formatString, args) {
+function formatForReact(formatString, args, preserveLiteralPunctuation) {
   let rv = [];
   let cursor = 0;
 
   // always re-parse, do not cache, because we change the match
-  sprintf.parse(formatString).forEach((match, idx) => {
+  sprintf.parse(formatString, preserveLiteralPunctuation).forEach((match, idx) => {
     if (_.isString(match)) {
       rv.push(match);
     } else {
@@ -198,25 +198,27 @@ function mark(rv) {
   }
 }
 
-function format(formatString, args) {
+function format(formatString, args, preserveLiteralPunctuation) {
   if (argsInvolveReact(args)) {
-    return formatForReact(formatString, args);
+    return formatForReact(formatString, args, preserveLiteralPunctuation);
   } else {
-    return sprintf(formatString, ...args);
+    const formatter = preserveLiteralPunctuation ? sprintf.withLiteralPunctuation : sprintf;
+    return formatter(formatString, ...args);
   }
 }
 
 
 export class I18n {
-  constructor(options = {}) {
-    this.init(options)
+  constructor(options = {}, formatting) {
+    this.init(options, formatting)
 
     this.t = this.gettext
     this.tn = this.ngettext
     this.tct = this.gettextComponentTemplate
   }
 
-  init(options = {}) {
+  init(options = {}, formatting = {}) {
+    this._preserveLiteralPunctuation = formatting.preserveLiteralPunctuation;
     if (options.noPo) {
       this._i18n = false;
     } else {
@@ -228,7 +230,8 @@ export class I18n {
   gettext(string, ...args) {
     let rv = this._getTranslate(string);
     if (args.length > 0) {
-      rv = format(rv, args);
+      const select = this._preserveLiteralPunctuation;
+      rv = format(rv, args, select && select(string));
     }
     return mark(rv);
   }

@@ -80,6 +80,42 @@ describe('i18n', () => {
     assert(i18n.t('Beijin %{name}') === 'Beijin %{name}')
   })
 
+  it('preserves literal named punctuation only for selected message keys', () => {
+    const portfolio = 'Portfolio limit'
+    const takeover = "%{name}'s account"
+    const catalog = {
+      domain: 'i18n',
+      locale_data: {
+        i18n: {
+          '': { domain: 'i18n', lang: 'nl' },
+          [portfolio]: ['%{name}-gebruiker']
+        }
+      }
+    }
+    const selected = createI18n(catalog, {
+      preserveLiteralPunctuation: key => key === portfolio || key === takeover
+    })
+    const legacy = createI18n(catalog)
+
+    assert.strictEqual(legacy.t(portfolio, {name: 'VIP'}), 'VIPgebruiker')
+    assert.strictEqual(selected.t(portfolio, {name: 'VIP'}), 'VIP-gebruiker')
+    assert.strictEqual(legacy.t(portfolio, {name: 'VIP'}), 'VIPgebruiker')
+    assert.strictEqual(selected.t('%{name}-other', {name: 'VIP'}), 'VIPother')
+    assert.strictEqual(selected.t(takeover, {name: 'Alex'}), "Alex's account")
+    assert.strictEqual(
+      ReactDOMServer.renderToStaticMarkup(<div>{selected.t(takeover, {name: <b>Alex</b>})}</div>),
+      "<div><b>Alex</b>&#x27;s account</div>"
+    )
+
+    selected.init(catalog)
+    assert.strictEqual(selected.t(portfolio, {name: 'VIP'}), 'VIPgebruiker')
+  })
+
+  it('formats explicit width, precision and percent escapes with punctuation enabled', () => {
+    const selected = createI18n({noPo: true}, {preserveLiteralPunctuation: () => true})
+    assert.strictEqual(selected.t("%{name}-5 %{name}'*6 %{name}-.2 %%", {name: 'Alex'}), 'Alex  **Alex Al %')
+  })
+
   it('should return debugging wrapper', () => {
     debug()
     assert(ReactDOMServer.renderToStaticMarkup(i18n.tct('lorem [li] ipsum', {

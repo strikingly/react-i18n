@@ -13,12 +13,22 @@
     sign: /^[\+\-]/
   }
 
-  function sprintf() {
-    var key = arguments[0], cache = sprintf.cache
-    if (!(cache[key] && cache.hasOwnProperty(key))) {
-      cache[key] = sprintf.parse(key)
+  var literalPunctuationCache = {}
+
+  function formatWithCache(argv, cache, preserveLiteralPunctuation) {
+    var key = argv[0]
+    if (!Object.prototype.hasOwnProperty.call(cache, key)) {
+      cache[key] = sprintf.parse(key, preserveLiteralPunctuation)
     }
-    return sprintf.format.call(null, cache[key], arguments)
+    return sprintf.format(cache[key], argv)
+  }
+
+  function sprintf() {
+    return formatWithCache(arguments, sprintf.cache, false)
+  }
+
+  sprintf.withLiteralPunctuation = function() {
+    return formatWithCache(arguments, literalPunctuationCache, true)
   }
 
   sprintf.format = function(parse_tree, argv) {
@@ -112,7 +122,7 @@
 
   sprintf.cache = {}
 
-  sprintf.parse = function(fmt) {
+  sprintf.parse = function(fmt, preserveLiteralPunctuation) {
     var _fmt = fmt, match = [], parse_tree = [], arg_names = 0
     while (_fmt) {
       if ((match = re.text.exec(_fmt)) !== null) {
@@ -123,6 +133,14 @@
       }
       else if ((match = re.placeholder.exec(_fmt)) !== null) {
         if (match[2]) {
+          if (preserveLiteralPunctuation && !match[6] && !match[7]) {
+            var namedToken = "%{" + match[2] + "}"
+            var punctuation = _fmt.charAt(namedToken.length)
+            if (punctuation === "-" || punctuation === "'") {
+              // Without a width or precision, parse the suffix as literal text.
+              match = re.placeholder.exec(namedToken)
+            }
+          }
           arg_names |= 1
           var field_list = [], replacement_field = match[2], field_match = []
           if ((field_match = re.key.exec(replacement_field)) !== null) {
