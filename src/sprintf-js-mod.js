@@ -6,6 +6,7 @@
     not_json: /[^j]/,
     text: /^[^\x25]+/,
     modulo: /^\x25{2}/,
+    escapedRangeSeparator: /^--%\{[^}]+\}/,
     placeholder: /^\x25(?:([1-9]\d*)\$|\{([^\}]+)\})?(\+)?(0|'[^$])?(-)?(\d+)?(?:\.(\d+))?/,
     key: /^([a-z_][a-z_\d]*)/i,
     key_access: /^\.([a-z_][a-z_\d]*)/i,
@@ -14,11 +15,11 @@
   }
 
   function sprintf() {
-    var key = arguments[0], cache = sprintf.cache
-    if (!(cache[key] && cache.hasOwnProperty(key))) {
-      cache[key] = sprintf.parse(key)
+    var template = arguments[0]
+    if (!Object.prototype.hasOwnProperty.call(sprintf.cache, template)) {
+      sprintf.cache[template] = sprintf.parse(template)
     }
-    return sprintf.format.call(null, cache[key], arguments)
+    return sprintf.format(sprintf.cache[template], arguments)
   }
 
   sprintf.format = function(parse_tree, argv) {
@@ -123,6 +124,17 @@
       }
       else if ((match = re.placeholder.exec(_fmt)) !== null) {
         if (match[2]) {
+          if (!match[6] && !match[7]) {
+            var namedToken = "%{" + match[2] + "}"
+            var suffix = _fmt.substring(namedToken.length)
+            var punctuation = suffix.charAt(0)
+            // A doubled hyphen between named values already represents one range separator.
+            if (punctuation === "'" ||
+                (punctuation === "-" && !re.escapedRangeSeparator.test(suffix))) {
+              // Without a width or precision, parse the suffix as literal text.
+              match = re.placeholder.exec(namedToken)
+            }
+          }
           arg_names |= 1
           var field_list = [], replacement_field = match[2], field_match = []
           if ((field_match = re.key.exec(replacement_field)) !== null) {

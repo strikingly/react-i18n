@@ -80,6 +80,51 @@ describe('i18n', () => {
     assert(i18n.t('Beijin %{name}') === 'Beijin %{name}')
   })
 
+  it('preserves literal named punctuation with default initialization', () => {
+    const portfolio = 'Portfolio limit'
+    const takeover = "%{name}'s account"
+    const catalog = {
+      domain: 'i18n',
+      locale_data: {
+        i18n: {
+          '': { domain: 'i18n', lang: 'nl' },
+          [portfolio]: ['%{name}-gebruiker']
+        }
+      }
+    }
+    const i18n = createI18n(catalog)
+
+    assert.strictEqual(i18n.t(portfolio, {name: 'VIP'}), 'VIP-gebruiker')
+    assert.strictEqual(i18n.t('%{name}-other', {name: 'VIP'}), 'VIP-other')
+    assert.strictEqual(i18n.t(takeover, {name: 'Alex'}), "Alex's account")
+    assert.strictEqual(
+      ReactDOMServer.renderToStaticMarkup(<div>{i18n.t(takeover, {name: <b>Alex</b>})}</div>),
+      "<div><b>Alex</b>&#x27;s account</div>"
+    )
+
+    i18n.init(catalog)
+    assert.strictEqual(i18n.t(portfolio, {name: 'VIP'}), 'VIP-gebruiker')
+  })
+
+  it('formats explicit width, precision and percent escapes', () => {
+    const i18n = createI18n({noPo: true})
+    assert.strictEqual(i18n.t("%{name}-5 %{name}'*6 %{name}-.2 %%", {name: 'Alex'}), 'Alex  **Alex Al %')
+  })
+
+  it('preserves escaped range separators', () => {
+    const format = createI18n({noPo: true})
+    const values = {start: '100', end: '200'}
+    assert.strictEqual(format.t('%{start}--%{end}', values), '100-200')
+    assert.strictEqual(format.t('%{start}-%{end}', values), '100-200')
+    assert.strictEqual(format.t('%{start}--credits', values), '100--credits')
+    assert.strictEqual(
+      ReactDOMServer.renderToStaticMarkup(
+        <span>{format.t('%{start}--%{end}', {start: <b>100</b>, end: '200'})}</span>
+      ),
+      '<span><b>100</b>-<span>200</span></span>'
+    )
+  })
+
   it('should return debugging wrapper', () => {
     debug()
     assert(ReactDOMServer.renderToStaticMarkup(i18n.tct('lorem [li] ipsum', {

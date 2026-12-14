@@ -26,6 +26,18 @@ const i18n = createI18n({ /* jed options */ }))
 
 #### t
 
+Named placeholders in `t` preserve a following hyphen or apostrophe as text
+by default.
+
+```js
+const i18n = createI18n({ noPo: true })
+i18n.t("%{name}'s account", { name: "Alex" }) // Alex's account
+```
+
+A suffix with an explicit width or precision is parsed as a format instruction.
+A doubled hyphen between two named placeholders renders as a single range
+separator for compatibility with existing messages.
+
 Component as placeholder
 
 ```jsx
